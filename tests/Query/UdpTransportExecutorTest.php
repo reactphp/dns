@@ -3,6 +3,7 @@
 namespace React\Tests\Dns\Query;
 
 use React\Dns\Model\Message;
+use React\Dns\Model\Record;
 use React\Dns\Protocol\BinaryDumper;
 use React\Dns\Protocol\Parser;
 use React\Dns\Query\Query;
@@ -106,7 +107,7 @@ class UdpTransportExecutorTest extends TestCase
 
         $executor = new UdpTransportExecutor('8.8.8.8:53', $loop);
 
-        $query = new Query('google.' . str_repeat('.com', 200), Message::TYPE_A, Message::CLASS_IN);
+        $query = new Query('google.' . str_repeat('.com', 400), Message::TYPE_A, Message::CLASS_IN);
         $promise = $executor->query($query);
 
         $this->assertInstanceOf('React\Promise\PromiseInterface', $promise);
@@ -382,6 +383,61 @@ class UdpTransportExecutorTest extends TestCase
         $response = \React\Async\await(\React\Promise\Timer\timeout($promise, 0.2));
 
         $this->assertInstanceOf('React\Dns\Model\Message', $response);
+    }
+
+    public function testQuerySendsEdns0RecordAdvertisingUdpPayloadSize()
+    {
+        $server = stream_socket_server('udp://127.0.0.1:0', $errno, $errstr, STREAM_SERVER_BIND);
+        Loop::addReadStream($server, function ($server) {
+            $data = stream_socket_recvfrom($server, 512, 0, $peer);
+
+            stream_socket_sendto($server, $data, 0, $peer);
+
+            Loop::removeReadStream($server);
+            fclose($server);
+        });
+
+        $address = stream_socket_get_name($server, false);
+        $executor = new UdpTransportExecutor($address);
+
+        $query = new Query('google.com', Message::TYPE_A, Message::CLASS_IN);
+
+        $promise = $executor->query($query);
+        $response = \React\Async\await(\React\Promise\Timer\timeout($promise, 0.2));
+
+        $this->assertCount(1, $response->additional);
+        $this->assertSame(Message::TYPE_OPT, $response->additional[0]->type);
+        $this->assertSame(1232, $response->additional[0]->class);
+    }
+
+    public function testQueryResolvesIfServerSendsResponseLargerThan512Bytes()
+    {
+        $parser = new Parser();
+        $dumper = new BinaryDumper();
+        $txt = array_fill(0, 3, str_repeat('a', 255));
+
+        $server = stream_socket_server('udp://127.0.0.1:0', $errno, $errstr, STREAM_SERVER_BIND);
+        Loop::addReadStream($server, function ($server) use ($parser, $dumper, $txt) {
+            $data = stream_socket_recvfrom($server, 512, 0, $peer);
+
+            $message = $parser->parseMessage($data);
+            $message->answers[] = new Record('google.com', Message::TYPE_TXT, Message::CLASS_IN, 3600, $txt);
+
+            stream_socket_sendto($server, $dumper->toBinary($message), 0, $peer);
+
+            Loop::removeReadStream($server);
+            fclose($server);
+        });
+
+        $address = stream_socket_get_name($server, false);
+        $executor = new UdpTransportExecutor($address);
+
+        $query = new Query('google.com', Message::TYPE_TXT, Message::CLASS_IN);
+
+        $promise = $executor->query($query);
+        $response = \React\Async\await(\React\Promise\Timer\timeout($promise, 0.2));
+
+        $this->assertSame($txt, $response->answers[0]->data);
     }
 
     /** @test */

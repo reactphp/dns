@@ -231,7 +231,7 @@ final class Parser
             }
         } elseif (Message::TYPE_OPT === $type) {
             $rdata = array();
-            while (isset($data[$consumed + 4 - 1])) {
+            while ($consumed + 4 <= $expected) {
                 list($code, $length) = array_values(unpack('n*', substr($data, $consumed, 4)));
                 $value = (string) substr($data, $consumed + 4, $length);
                 if ($code === Message::OPT_TCP_KEEPALIVE && $value === '') {

@@ -3,6 +3,7 @@
 namespace React\Dns\Query;
 
 use React\Dns\Model\Message;
+use React\Dns\Model\Record;
 use React\Dns\Protocol\BinaryDumper;
 use React\Dns\Protocol\Parser;
 use React\EventLoop\Loop;
@@ -90,9 +91,15 @@ final class UdpTransportExecutor implements ExecutorInterface
     /**
      * maximum UDP packet size to send and receive
      *
+     * This size is advertised to the DNS server with an EDNS0 `OPT` record.
+     * 1232 bytes avoids IP fragmentation on nearly all current networks, as
+     * recommended by DNS Flag Day 2020.
+     *
      * @var int
+     * @link https://tools.ietf.org/html/rfc6891#section-6.2.3
+     * @link https://www.dnsflagday.net/2020/
      */
-    private $maxPacketSize = 512;
+    private $maxPacketSize = 1232;
 
     /**
      * @param string         $nameserver
@@ -123,6 +130,7 @@ final class UdpTransportExecutor implements ExecutorInterface
     public function query(Query $query)
     {
         $request = Message::createRequestForQuery($query);
+        $request->additional[] = new Record('', Message::TYPE_OPT, $this->maxPacketSize, 0, array());
 
         $queryData = $this->dumper->toBinary($request);
         if (isset($queryData[$this->maxPacketSize])) {
