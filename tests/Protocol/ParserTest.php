@@ -522,6 +522,29 @@ class ParserTest extends TestCase
         $this->assertSame('193.223.78.152', $response->additional[0]->data);
     }
 
+    public function testParseMessageResponseWithOptAndAdditionalRecord()
+    {
+        $data = "";
+        $data .= "72 62 81 80 00 00 00 00 00 00 00 02"; // header with two additional records only
+        $data .= "00";                                  // additional: empty domain
+        $data .= "00 29 04 d0";                         // additional: type OPT, class 1232 UDP size
+        $data .= "00 00 00 00";                         // additional: ttl 0
+        $data .= "00 00";                               // additional: rdlength 0
+        $data .= "04 69 67 6f 72 02 69 6f 00";          // additional: igor.io
+        $data .= "00 01 00 01";                         // additional: type A, class IN
+        $data .= "00 01 51 80";                         // additional: ttl 86400
+        $data .= "00 04";                               // additional: rdlength 4
+        $data .= "7f 00 00 01";                         // additional: rdata 127.0.0.1
+
+        $data = $this->convertTcpDumpToBinary($data);
+
+        $response = $this->parser->parseMessage($data);
+
+        $this->assertCount(2, $response->additional);
+        $this->assertSame(array(), $response->additional[0]->data);
+        $this->assertSame('127.0.0.1', $response->additional[1]->data);
+    }
+
     public function testParseNSResponse()
     {
         $data = "";
