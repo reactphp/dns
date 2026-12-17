@@ -1081,7 +1081,7 @@ class ParserTest extends TestCase
         $this->parseAnswer($data);
     }
 
-    public function testParseInvalidCAAResponseMissingValue()
+    public function testParseCAAResponseWithEmptyValue()
     {
         $data = "";
         $data .= "04 69 67 6f 72 02 69 6f 00";          // answer: igor.io
@@ -1090,8 +1090,9 @@ class ParserTest extends TestCase
         $data .= "00 07";                               // answer: rdlength 22
         $data .= "00 05 69 73 73 75 65";                // answer: rdata 0, issue
 
-        $this->setExpectedException('InvalidArgumentException');
-        $this->parseAnswer($data);
+        $response = $this->parseAnswer($data);
+
+        $this->assertSame(array('flag' => 0, 'tag' => 'issue', 'value' => ''), $response->answers[0]->data);
     }
 
     public function testParseInvalidCAAResponseIncompleteTag()
