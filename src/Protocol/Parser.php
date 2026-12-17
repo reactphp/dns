@@ -246,12 +246,13 @@ final class Parser
                 $consumed += 4 + $length;
             }
         } elseif (Message::TYPE_CAA === $type) {
-            if ($rdLength > 3) {
+            if ($rdLength > 2) {
                 list($flag, $tagLength) = array_values(unpack('C*', substr($data, $consumed, 2)));
 
-                if ($tagLength > 0 && $rdLength - 2 - $tagLength > 0) {
+                // the value may be empty, e.g. `0 issue ""` forbids any CA from issuing certificates
+                if ($tagLength > 0 && $rdLength - 2 - $tagLength >= 0) {
                     $tag = substr($data, $consumed + 2, $tagLength);
-                    $value = substr($data, $consumed + 2 + $tagLength, $rdLength - 2 - $tagLength);
+                    $value = (string) substr($data, $consumed + 2 + $tagLength, $rdLength - 2 - $tagLength);
                     $consumed += $rdLength;
 
                     $rdata = array(
