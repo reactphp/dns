@@ -362,6 +362,16 @@ class ParserTest extends TestCase
         $this->assertSame(['priority' => 10, 'target' => 'hello'], $response->answers[0]->data);
     }
 
+    public function testParseSRVResponseWithUnavailableService()
+    {
+        $response = $this->parseAnswer(
+            '04 69 67 6f 72 02 69 6f 00 00 21 00 01 00 01 51 80 00 07 ' .
+            '00 01 00 01 00 00 00'
+        );
+
+        $this->assertSame('.', $response->answers[0]->data['target']);
+    }
+
     public function testParseSRVResponse()
     {
         $data = "";

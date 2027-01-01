@@ -181,7 +181,7 @@ final class BinaryDumper
      */
     private function domainNameToBinary($host)
     {
-        if ($host === '') {
+        if ($host === '' || $host === '.') {
             return "\0";
         }
 
