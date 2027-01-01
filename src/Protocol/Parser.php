@@ -196,7 +196,8 @@ final class Parser
                     'priority' => $priority,
                     'weight' => $weight,
                     'port' => $port,
-                    'target' => $target
+                    // RFC 2782 uses the root domain to indicate an unavailable service.
+                    'target' => $target === '' ? '.' : $target
                 ];
             }
         } elseif (Message::TYPE_SSHFP === $type) {

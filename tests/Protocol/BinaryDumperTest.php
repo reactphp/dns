@@ -257,6 +257,20 @@ class BinaryDumperTest extends TestCase
         $this->assertSame($expected, $data);
     }
 
+    public function testToBinaryForUnavailableSRVService()
+    {
+        $response = new Message();
+        $response->answers[] = new Record('igor.io', Message::TYPE_SRV, Message::CLASS_IN, 86400, [
+            'priority' => 1,
+            'weight' => 1,
+            'port' => 0,
+            'target' => '.'
+        ]);
+
+        $data = (new BinaryDumper())->toBinary($response);
+        $this->assertSame(\pack('n4C', 7, 1, 1, 0, 0), \substr($data, -9));
+    }
+
     public function testToBinaryForResponseWithSRVRecord()
     {
         $data = "";
